@@ -19,3 +19,16 @@ Thumbs.db
 # Optional: local env files
 .env
 .env.*
+
+# Streamlit secrets
+.streamlit/secrets.toml
+**/.streamlit/secrets.toml
+
+# Test & runtime artifacts
+.pytest_cache/
+__MACOSX/
+data/chroma_perf/
+**/data/chroma_perf/
+data/perf_benchmark.json
+**/data/perf_benchmark.json
+**/data/*.db
