@@ -151,4 +151,4 @@ async def chat_stream(
 if __name__ == "__main__":
     app = FastAPI()
     app.include_router(router, prefix="/v1")
-    print("Chat routes registered:", [r.path for r in app.routes])
+    print("Chat routes registered:", sorted(app.openapi()["paths"]))

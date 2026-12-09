@@ -10,7 +10,7 @@ from pathlib import Path
 
 import streamlit as st
 from dotenv import load_dotenv
-from openai import OpenAI
+from openai import OpenAI, RateLimitError, UnprocessableEntityError
 
 load_dotenv()
 
@@ -46,8 +46,12 @@ with st.sidebar:
     st.header("Vision Settings")
     vision_model = st.text_input(
         "Vision Model (OpenRouter)",
-        value="nvidia/nemotron-nano-12b-v2-vl:free",
-        help="Gunakan model vision di OpenRouter, misalnya nvidia/nemotron-nano-12b-v2-vl:free atau openai/gpt-4o.",
+        value="google/gemma-4-26b-a4b-it:free",
+        help=(
+            "Gunakan model vision OpenRouter. Contoh: "
+            "google/gemma-4-26b-a4b-it:free atau "
+            "nvidia/nemotron-3.5-super-vl:free."
+        ),
     )
     temperature = st.slider("Temperature", 0.0, 1.0, 0.3, step=0.05)
 
@@ -70,22 +74,36 @@ if uploaded_image is not None:
         )
         if st.button("Ask about image", disabled=not question.strip()):
             data_url = encode_image_data_url(raw_bytes, uploaded_image.name)
-            stream = client.chat.completions.create(
-                model=vision_model.strip(),
-                temperature=temperature,
-                max_tokens=1024,
-                messages=[
-                    {
-                        "role": "user",
-                        "content": [
-                            {"type": "text", "text": question.strip()},
-                            {"type": "image_url", "image_url": {"url": data_url}},
-                        ],
-                    }
-                ],
-                stream=True,
-            )
-            st.subheader("Answer")
-            st.write_stream(stream_text(stream))
+            try:
+                stream = client.chat.completions.create(
+                    model=vision_model.strip(),
+                    temperature=temperature,
+                    max_tokens=1024,
+                    messages=[
+                        {
+                            "role": "user",
+                            "content": [
+                                {"type": "text", "text": question.strip()},
+                                {"type": "image_url", "image_url": {"url": data_url}},
+                            ],
+                        }
+                    ],
+                    stream=True,
+                )
+                st.subheader("Answer")
+                st.write_stream(stream_text(stream))
+            except RateLimitError:
+                st.error(
+                    "Kuota model sedang penuh. Coba lagi beberapa saat, ganti ke "
+                    "model vision lain di sidebar, atau gunakan provider key sendiri "
+                    "melalui OpenRouter BYOK."
+                )
+            except UnprocessableEntityError:
+                st.error(
+                    "Provider menolak request (422), kemungkinan karena pemeriksaan "
+                    "keselamatan pada gambar atau prompt. Pastikan input sesuai "
+                    "kebijakan provider, lalu coba pertanyaan yang lebih netral. "
+                    "Jika input aman tetap ditolak, coba provider atau model lain."
+                )
 else:
     st.info("Upload a PNG or JPG image above to ask questions about it.")

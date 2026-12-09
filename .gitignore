@@ -19,6 +19,7 @@ Thumbs.db
 # Optional: local env files
 .env
 .env.*
+**/.crewai_cache/
 
 # Streamlit secrets
 .streamlit/secrets.toml

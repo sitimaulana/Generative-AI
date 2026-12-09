@@ -154,4 +154,4 @@ async def index_documents(req: Request, body: dict) -> dict:
 if __name__ == "__main__":
     app = FastAPI()
     app.include_router(router, prefix="/v1")
-    print("RAG routes registered:", [r.path for r in app.routes])
+    print("RAG routes registered:", sorted(app.openapi()["paths"]))
