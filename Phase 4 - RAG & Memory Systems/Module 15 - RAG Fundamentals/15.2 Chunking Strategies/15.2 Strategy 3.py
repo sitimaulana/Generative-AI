@@ -1,4 +1,15 @@
 import re
+from dataclasses import dataclass
+
+
+@dataclass
+class Chunk:
+    text: str
+    doc_id: str
+    chunk_index: int
+    char_start: int
+    char_end: int
+
 
 def sentence_chunk(
     text: str,

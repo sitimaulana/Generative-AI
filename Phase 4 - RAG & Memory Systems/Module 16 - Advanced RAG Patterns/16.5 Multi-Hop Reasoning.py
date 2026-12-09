@@ -96,3 +96,35 @@ def multi_hop_rag(
         "hops": len(queries_used),
         "queries_used": queries_used,
     }
+
+
+if __name__ == "__main__":
+    from types import SimpleNamespace
+
+    class _MockRetriever:
+        def __init__(self):
+            self._docs = [
+                SimpleNamespace(doc_id="doc1", chunk_index=0, score=0.9, text="Project Apollo was led by Dr. Elena Vance in 2024."),
+                SimpleNamespace(doc_id="doc2", chunk_index=0, score=0.88, text="Dr. Elena Vance previously founded Helios Robotics in Zurich."),
+                SimpleNamespace(doc_id="doc3", chunk_index=0, score=0.85, text="Helios Robotics specializes in autonomous warehouse drones."),
+            ]
+
+        def retrieve(self, query: str, k: int = 3):
+            q_words = set(query.lower().split())
+            scored = sorted(
+                self._docs,
+                key=lambda d: sum(1 for w in q_words if w in d.text.lower()),
+                reverse=True,
+            )
+            return scored[:k]
+
+    res = multi_hop_rag(
+        "What does the company founded by the leader of Project Apollo specialize in?",
+        _MockRetriever(),
+        max_hops=3,
+        k_per_hop=1,
+    )
+    print("Hops:", res["hops"])
+    print("Queries used:", res["queries_used"])
+    for c in res["chunks"]:
+        print(f"- {c.doc_id}: {c.text}")

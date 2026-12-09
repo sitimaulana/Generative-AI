@@ -57,7 +57,18 @@ Be specific and informative. Do not say 'this passage' - just write the content.
             {"role": "user", "content": f"Question: {query}"},
         ],
     )
-    return response.choices[0].message.content
+    if not response.choices:
+        raise RuntimeError("OpenRouter returned no choices while generating the HyDE hypothesis.")
+
+    choice = response.choices[0]
+    content = choice.message.content
+    if content is None or not content.strip():
+        raise RuntimeError(
+            "OpenRouter returned no text while generating the HyDE hypothesis "
+            f"(model={response.model!r}, finish_reason={choice.finish_reason!r}). "
+            "Check the model/provider or set OPENROUTER_CHAT_MODEL to another supported chat model."
+        )
+    return content
 
 
 @dataclass
@@ -140,3 +151,32 @@ def hyde_retrieve(
                 ))
 
     return sorted(chunks, key=lambda c: c.score, reverse=True)[:k]
+
+
+if __name__ == "__main__":
+    import chromadb
+
+    client = chromadb.Client()
+    collection = client.get_or_create_collection(
+        name="hyde_demo",
+        metadata={"hnsw:space": "cosine"},
+    )
+    docs = [
+        "HyDE generates a hypothetical answer document first, embeds it, and uses that embedding to retrieve similar real documents.",
+        "BM25 is a sparse keyword-based retrieval algorithm based on term frequency and inverse document frequency.",
+        "ChromaDB is an open-source vector database for storing and querying embeddings.",
+    ]
+    collection.add(
+        ids=["doc_0", "doc_1", "doc_2"],
+        documents=docs,
+        embeddings=embed_texts(docs),
+        metadatas=[{"doc_id": f"doc_{i}", "chunk_index": 0} for i in range(len(docs))],
+    )
+
+    class _SimpleRetriever:
+        def __init__(self, col):
+            self._collection = col
+
+    results = hyde_retrieve("How does HyDE improve retrieval?", _SimpleRetriever(collection), k=2)
+    for rank, chunk in enumerate(results, start=1):
+        print(f"#{rank} (score={chunk.score:.4f}, {chunk.doc_id}): {chunk.text}")

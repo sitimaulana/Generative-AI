@@ -134,3 +134,23 @@ def print_eval_report(results: list[RAGEvalResult]) -> None:
         scores = [getattr(r, metric) for r in results]
         print(f"{metric:<22}{sum(scores)/len(scores):>8.3f}{min(scores):>8.3f}{max(scores):>8.3f}")
     print(f"\nTotal evaluated: {len(results)} questions")
+
+
+if __name__ == "__main__":
+    class _MockPipeline:
+        def query(self, question: str) -> dict:
+            return {
+                "answer": "RAG combines retrieval from external documents with an LLM to ground answers in facts.",
+                "sources": [
+                    {"doc_id": "rag_guide", "text": "RAG retrieves relevant documents from a vector store and passes them to an LLM to reduce hallucinations."}
+                ],
+            }
+
+    test_cases = [
+        {
+            "question": "How does RAG reduce hallucinations?",
+            "ground_truth": "RAG retrieves relevant external documents and passes them to the LLM to ground its answers.",
+        }
+    ]
+    eval_results = run_rag_eval(test_cases, _MockPipeline())
+    print_eval_report(eval_results)

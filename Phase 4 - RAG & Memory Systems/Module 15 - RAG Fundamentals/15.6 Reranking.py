@@ -1,6 +1,15 @@
 import os
+from dataclasses import dataclass, field
 from openai import OpenAI
 from dotenv import load_dotenv
+
+@dataclass
+class RetrievedChunk:
+    text: str
+    doc_id: str
+    chunk_index: int
+    score: float
+    metadata: dict = field(default_factory=dict)
 
 load_dotenv()
 openrouter_api_key = os.environ.get("OPENROUTER_API_KEY")
@@ -87,3 +96,14 @@ def retrieve_and_rerank(
     if len(candidates) <= final_k:
         return candidates
     return llm_rerank(query, candidates, top_k=final_k)
+
+if __name__ == "__main__":
+    sample_chunks = [
+        RetrievedChunk("Python is a popular programming language.", "doc1", 0, 0.70, {}),
+        RetrievedChunk("Reranking uses an LLM or cross-encoder to reorder retrieved chunks by relevance.", "doc2", 0, 0.65, {}),
+        RetrievedChunk("Bananas are a good source of potassium.", "doc3", 0, 0.60, {}),
+    ]
+    query = "How does reranking improve RAG?"
+    reranked = llm_rerank(query, sample_chunks, top_k=2)
+    for rank, chunk in enumerate(reranked, start=1):
+        print(f"#{rank} (score={chunk.score:.2f}, {chunk.doc_id}): {chunk.text}")

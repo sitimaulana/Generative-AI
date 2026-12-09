@@ -1,4 +1,12 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+
+@dataclass
+class RetrievedChunk:
+    text: str
+    doc_id: str
+    chunk_index: int
+    score: float
+    metadata: dict = field(default_factory=dict)
 
 @dataclass
 class RAGPromptBuilder:
